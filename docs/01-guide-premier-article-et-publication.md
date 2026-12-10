@@ -1,104 +1,105 @@
-# Guide : Écrire via Pull Request signée et déployer via FluxCD + Cosign (Jour 1)
+# Guide : Rédiger un article (WSL / Obsidian), ouvrir une PR signée et déployer via FluxCD (Jour 1)
 
-La branche `main` étant verrouillée en **Zero-Trust** (aucun push direct, aucun `bypass_actors`, commits signés obligatoires et 4 portes CI bloquantes), toute création ou modification d'article passe par une **branche dédiée et une Pull Request**. Le déploiement Kubernetes est ensuite assuré par ton dépôt GitOps **FluxCD** après vérification de la signature **Cosign Keyless**.
+La branche `main` étant verrouillée en **Zero-Trust** (aucun push direct, aucun `bypass_actors`, commits signés obligatoires et 4 portes CI bloquantes), tout nouvel article ou ajustement passe par une **branche dédiée et une Pull Request**. Le déploiement Kubernetes est ensuite assuré par ton dépôt GitOps **FluxCD** après vérification de la signature **Cosign Keyless**.
 
 ---
 
-## Partie A — Rédiger un article en local (Dev Container)
+## Partie A — Rédiger un article en local (WSL + Dev Container + Obsidian)
 
-### 1. Vérifier que ta signature GPG fonctionne (une seule fois)
-Ton `.devcontainer/devcontainer.json` active déjà `commit.gpgsign = true`. Vérifie dans le terminal du Dev Container que ta clé secrète est présente et que la clé publique correspondante est ajoutée dans **GitHub → Settings → SSH and GPG keys** :
+### 1. Ouvrir le Dev Container depuis WSL
+Depuis ton terminal **WSL**, place-toi dans le dossier du projet et lance VS Code afin que le Dev Container hérite automatiquement de ton `~/.gitconfig`, ton `~/.ssh` et ton `gpg-agent` WSL :
 
 ```bash
-gpg --list-secret-keys --keyid-format=long
-git config --global user.signingkey <ID_DE_TA_CLE_GPG>
+cd "/mnt/c/Users/icpvs/OneDrive/Documents/Obsidian Vault/test/1_Projets/Blog"
+code .
+# Puis dans VS Code : "Reopen in Container"
 ```
 
-### 2. Créer une branche de travail et lancer l'aperçu
-Toujours partir d'une branche `main` à jour :
+### 2. Créer une branche de travail et démarrer l'aperçu Chrome
+Dans le terminal intégré du Dev Container :
 
 ```bash
 git switch main && git pull
-git switch -c post/mon-nouvel-article
+git switch -c article/mon-nouvel-article
 
-# Lancer le serveur local Hugo en RAM (brouillons activés automatiquement via config/development/)
-hugo server --bind 0.0.0.0 --navigateToChanged
+# Lancer Hugo avec --poll 700ms (détecte en direct tes sauvegardes VS Code ET Obsidian !)
+hugo server --bind 0.0.0.0 --navigateToChanged --poll 700ms
 ```
 
-### 3. Créer et rédiger l'article (Page Bundle)
+Ouvre ensuite **Chrome** sur Windows à l'adresse **http://localhost:1313**.
+*(Grâce à `config/development/hugo.toml`, les brouillons `draft: true` sont automatiquement visibles en local).*
+
+### 3. Créer et illustrer l'article (Page Bundle)
+
+Dans un second onglet de terminal du Dev Container :
 
 ```bash
-hugo new content posts/mon-nouvel-article/index.md
+hugo new content articles/mon-nouvel-article/index.md
 ```
 
-Structure du dossier de l'article :
+Structure du dossier créé :
 
 ```text
-content/posts/mon-nouvel-article/
+content/articles/mon-nouvel-article/
 ├── index.md          # Contenu Markdown de l'article
-├── featured.jpg      # (Optionnel) Miniature de carte + bannière Hero en fondu (fade)
-└── pipeline.png      # (Optionnel) Schéma inséré avec ![Pipeline](pipeline.png)
+├── feature.webp      # (Optionnel) Image principale / miniature de carte
+└── architecture.png  # (Optionnel) Schéma inséré avec ![Architecture](architecture.png)
 ```
 
-> **Et si tu veux ajouter une photo de profil auteur ou un favicon global ?**
-> - Pour un **avatar / logo traité par Blowfish** : crée le dossier `assets/img/` à la racine du dépôt, dépose `assets/img/avatar.jpg` et référence `image = "img/avatar.jpg"` sous `[params.author]` dans `config/_default/languages.fr.toml`.
-> - Pour des **favicons ou un `security.txt`** : crée le dossier `static/` à la racine (ex. `static/favicon-32x32.png`). Le `Dockerfile` PROD détectera et embarquera ces dossiers automatiquement dès qu'ils contiennent un fichier *(voir la référence complète des dossiers Hugo dans `docs/00-jour-0-initialisation.md` § 2.1)*.
+#### Conseils pour une image `feature.*` nette et entière
+- **Dimensions idéales :** **`1200 × 800` px** (ratio `3:2` natif des cartes Blowfish) ou **`1200 × 675` px** (`16:9`, idéal pour l'aperçu de partage LinkedIn), poids `< 500 Ko`.
+- **Format recommandé :** **`.webp`** ou **`.png`** pour les schémas techniques contenant du texte ; **`.webp`** ou **`.jpg`** pour les illustrations/photos.
+- **Éviter le rognage et le fondu sur le titre :** si tu veux afficher l'image `feature.*` en entier avec un titre parfaitement lisible hors de l'image (plutôt qu'en fond recadré `background`), ajoute `heroStyle: "big"` dans le front matter de l'article (ou globalement sous `[article]` dans `config/_default/params.toml`).
 
 Lorsque ton article est terminé et relu sur `http://localhost:1313` :
 1. Passe **`draft: false`** dans le front matter de `index.md`.
-2. *(Optionnel)* Vérifie localement que la compilation `production` s'exécute sans erreur (pense à supprimer le dossier `public/` généré si tu lances `hugo` sans `--renderToMemory`, ou utilise directement `--renderToMemory`) :
+2. *(Optionnel)* Vérifie le build `production` en mémoire vive (sans générer de dossier `public/` sur le disque) :
    ```bash
    hugo --environment production --gc --minify --renderToMemory
    ```
 
 ---
 
-## Partie B — Pull Request, Scans de sécurité & Publication signée
+## Partie B — Pull Request signée, Portes Zero-Trust & Publication
 
-### 4. Commiter (signé) et ouvrir la Pull Request
+### 4. Commiter (signé automatiquement) et ouvrir la Pull Request
 
 ```bash
-git add content/posts/mon-nouvel-article/
-git commit -S -m "feat(post): ajout de l'article mon-nouvel-article"
-git push -u origin post/mon-nouvel-article
+git add content/articles/mon-nouvel-article/
+git commit -S -m "feat(article): ajout de l'article mon-nouvel-article"
+git push -u origin article/mon-nouvel-article
 ```
 
-Ouvre ensuite la **Pull Request** vers `main` sur GitHub :
+Ouvre la **Pull Request** vers `main` sur GitHub :
 1. GitHub vérifie le badge **`Verified`** sur tes commits.
 2. Les **4 portes Zero-Trust obligatoires** s'exécutent (liées à l'App ID `15368` de GitHub Actions) :
-   - **`Sécurité : Scan de Secrets (Gitleaks)`** : vérifie l'absence de tout secret dans l'historique Git,
-   - **`IaC : Validation OpenTofu (HCL) & TFLint`** : valide le code `terraform/`,
-   - **`Sécurité : Audit IaC & CI/CD (Checkov)`** : audite le `Dockerfile`, OpenTofu et les workflows,
-   - **`Conteneur : Build, SBOM (Syft) & Scan CVE (Grype)`** : compile l'archive binaire unique de l'image PROD, vérifie tous les liens internes/externes et images avec **Lychee**, génère le SBOM SPDX avec **Syft** et bloque toute CVE `High`/`Critical` corrigible avec **Grype**.
-3. Une fois les 4 checks au vert, clique sur **Squash and merge** (GitHub signe automatiquement le commit de fusion sur `main`).
+   - **`Sécurité : Scan de Secrets (Gitleaks)`**
+   - **`IaC : Validation OpenTofu (HCL) & TFLint`**
+   - **`Sécurité : Audit IaC & CI/CD (Checkov)`**
+   - **`Conteneur : Build, SBOM (Syft) & Scan CVE (Grype)`** *(inclut aussi la validation des liens internes/externes avec **Lychee**)*
+   *(Sur une PR, le 5e job `Publication` apparaît en **Skipped** : c'est normal, aucune branche non fusionnée n'a le droit de publier ni signer une image de production).*
+3. Une fois les 4 checks au vert, clique sur **Squash and merge** (signé automatiquement par la clé Web-Flow de GitHub).
 
-### 5. Ce qui est promu automatiquement sur GHCR après le merge (Zéro-TOCTOU)
-Après la fusion sur `main`, le job **`Publication : Push GHCR, Cosign Keyless & SLSA Provenance`** récupère **l'archive binaire exacte** validée à l'étape précédente (sans aucune recompilation) et :
-1. Pousse l'image sur `ghcr.io/<ton-pseudo>/<ton-depot>` avec les tags :
-   - **`main-YYYYMMDDHHmmss-<sha7>`** : tag horodaté triable chronologiquement (conçu pour `ImagePolicy` de **FluxCD**),
-   - **`sha-<sha7>`** : tag lié au commit Git,
-   - **`vX.Y.Z`** / **`X.Y`** : si tu pousses un tag Git SemVer signé (`v1.0.0`),
-   - **`latest`**.
-2. Signe le **digest immuable** (`ghcr.io/<ton-pseudo>/<ton-depot>@sha256:...`) en mode **Cosign Keyless (OIDC Sigstore)**.
-3. Attache une **attestation SBOM SPDX signée** (`cosign attest --type spdxjson`) sur ce digest.
-4. Attache une **attestation de provenance SLSA Build Level 3** (`actions/attest-build-provenance`) sur ce digest.
+### 5. Promotion automatique sur GHCR après fusion (Zéro-TOCTOU)
+La fusion sur `main` déclenche un événement `push` où le 5e job **`Publication : Push GHCR, Cosign Keyless & SLSA Provenance`** s'exécute sur l'archive binaire exacte vérifiée :
+1. Pousse l'image sur `ghcr.io/milenko5/blog-devsecops` avec les tags :
+   - **`main-YYYYMMDDHHmmss-<sha>`** *(triable chronologiquement pour `ImagePolicy` de FluxCD)*,
+   - **`sha-<sha>`**, **`vX.Y.Z`** *(si tag SemVer)* et **`latest`**.
+2. Signe le **digest immuable** (`@sha256:...`) via **Cosign Keyless (OIDC Sigstore)**.
+3. Attache l'**attestation SBOM SPDX signée** (`cosign attest --type spdxjson`) et la **provenance SLSA Build Level 3** (`actions/attest-build-provenance`).
 
-*(Pense à configurer la variable GitHub Actions `SITE_BASE_URL = https://blog.ton-domaine.com/` dans `Settings → Secrets and variables → Actions → Variables` de ce dépôt.)*
+*(Pense à définir la variable `SITE_BASE_URL = https://blog.ton-domaine.com/` dans `Settings → Secrets and variables → Actions → Variables`).*
 
 ---
 
 ## Partie C — Paramètres de raccordement pour ton projet GitOps FluxCD
 
-Voici les informations exactes produites par ce dépôt à renseigner dans ton dépôt **FluxCD** existant :
+### 1. Coordonnées runtime du conteneur PROD
+- **Image OCI :** `ghcr.io/milenko5/blog-devsecops`
+- **Port HTTP non-root :** `8080` (`UID 101`, sonde `GET /healthz`, en-têtes CSP & cache gérés par Nginx)
+- **Contexte Pod Security `restricted` :** `runAsNonRoot: true`, `runAsUser: 101`, `runAsGroup: 101`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, volume `emptyDir` monté sur `/tmp`.
 
-### 1. Coordonnées de l'image & du conteneur runtime
-- **Registre OCI :** `ghcr.io/<ton-pseudo>/<ton-depot>` (tout en minuscules)
-- **Port du conteneur :** `8080` (HTTP non-root, en-têtes CSP & cache déjà gérés par Nginx)
-- **Sonde `livenessProbe` / `readinessProbe` :** `GET /healthz` sur le port `8080`
-- **Contexte de sécurité Pod Security `restricted` :** `runAsNonRoot: true`, `runAsUser: 101`, `runAsGroup: 101`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, avec un volume `emptyDir` monté sur `/tmp`.
-
-### 2. Règle de tri automatique des tags pour FluxCD (`ImageRepository` + `ImagePolicy`)
-Pour déployer automatiquement chaque fusion sur `main` via Flux Image Automation :
+### 2. Règle de tri automatique des tags pour FluxCD (`ImagePolicy`)
 ```yaml
 filterTags:
   pattern: '^main-(?P<ts>[0-9]{14})-[a-f0-9]+$'
@@ -107,16 +108,10 @@ policy:
   numerical:
     order: asc
 ```
-*(Ou `semver.range: ">=1.0.0"` si tu préfères déclencher les mises en ligne par tags Git signés `v1.x.y`.)*
 
-### 3. Identité cryptographique Cosign Keyless à exiger côté cluster
-Pour que FluxCD / ton contrôleur d'admission Kubernetes (Kyverno / Sigstore Policy Controller / `OCIRepository.spec.verify`) **bloque toute image non signée par ce pipeline précis**, configure la vérification Keyless avec :
-
-- **OIDC Issuer (`certificateOidcIssuer` / `issuer`) :**
+### 3. Identité Cosign Keyless à exiger côté cluster
+- **OIDC Issuer :** `https://token.actions.githubusercontent.com`
+- **Certificate Identity Regexp :**
   ```text
-  https://token.actions.githubusercontent.com
-  ```
-- **Certificate Identity Regexp (`certificateIdentityRegexp` / `subject`) :**
-  ```text
-  ^https://github\.com/<ton-pseudo>/<ton-depot>/\.github/workflows/container-prod\.yml@refs/(heads/main|tags/v.*)$
+  ^https://github\.com/Milenko5/blog-devsecops/\.github/workflows/container-prod\.yml@refs/(heads/main|tags/v.*)$
   ```

@@ -18,10 +18,11 @@
       "onAutoForward": "openBrowser"
     }
   },
+  "initializeCommand": "bash .devcontainer/prepare-host-git.sh",
   "mounts": [
-    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.ssh,target=/home/vscode/.ssh,type=bind,readonly"
+    "source=${localEnv:HOME}/.cache/blog-devcontainer-git,target=/tmp/host-git-cache,type=bind,readonly"
   ],
-  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && git config --global commit.gpgsign true",
+  "postStartCommand": "/usr/local/bin/sync-host-git.sh",
   "customizations": {
     "vscode": {
       "settings": {
