@@ -8,7 +8,8 @@
     "ghcr.io/devcontainers/features/git:1": {}
   },
   "containerEnv": {
-    "GPG_TTY": "/dev/pts/0"
+    "GPG_TTY": "/dev/pts/0",
+    "WORKSPACE_FOLDER": "${containerWorkspaceFolder}"
   },
   "forwardPorts": [1313],
   "portsAttributes": {
@@ -18,7 +19,7 @@
     }
   },
   "mounts": [
-    "source=${localEnv:HOME}/.ssh,target=/root/.ssh,type=bind,consistency=cached"
+    "source=${localEnv:HOME}${localEnv:USERPROFILE}/.ssh,target=/home/vscode/.ssh,type=bind,readonly"
   ],
   "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && git config --global commit.gpgsign true",
   "customizations": {

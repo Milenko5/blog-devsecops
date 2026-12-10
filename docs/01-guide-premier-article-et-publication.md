@@ -67,7 +67,7 @@ Ouvre ensuite la **Pull Request** vers `main` sur GitHub :
 1. GitHub vérifie le badge **`Verified`** sur tes commits.
 2. Les **4 portes Zero-Trust obligatoires** s'exécutent (liées à l'App ID `15368` de GitHub Actions) :
    - **`Sécurité : Scan de Secrets (Gitleaks)`** : vérifie l'absence de tout secret dans l'historique Git,
-   - **`IaC : Validation OpenTofu (HCL) & TFLint`** : valide le code `.devcontainer/terraform/`,
+   - **`IaC : Validation OpenTofu (HCL) & TFLint`** : valide le code `terraform/`,
    - **`Sécurité : Audit IaC & CI/CD (Checkov)`** : audite le `Dockerfile`, OpenTofu et les workflows,
    - **`Conteneur : Build, SBOM (Syft) & Scan CVE (Grype)`** : compile l'archive binaire unique de l'image PROD, vérifie tous les liens internes/externes et images avec **Lychee**, génère le SBOM SPDX avec **Syft** et bloque toute CVE `High`/`Critical` corrigible avec **Grype**.
 3. Une fois les 4 checks au vert, clique sur **Squash and merge** (GitHub signe automatiquement le commit de fusion sur `main`).

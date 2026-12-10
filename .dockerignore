@@ -3,10 +3,12 @@
 .github
 .gitignore
 .devcontainer
+terraform
 docs
 README.md
 Dockerfile
 .dockerignore
+.checkov.yaml
 .env
 .env.*
 **/.terraform

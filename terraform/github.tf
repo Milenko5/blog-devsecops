@@ -28,12 +28,17 @@ resource "github_repository" "blog" {
   squash_merge_commit_title   = "PR_TITLE"
   squash_merge_commit_message = "PR_BODY"
 
-  security_and_analysis {
-    secret_scanning {
-      status = "enabled"
-    }
-    secret_scanning_push_protection {
-      status = "enabled"
+  # Désactivé par défaut sur les dépôts Git SHA-256 (Public Preview GitHub renvoie HTTP 422
+  # sur Secret Scanning natif — compensé par la porte CI obligatoire Gitleaks)
+  dynamic "security_and_analysis" {
+    for_each = var.enable_github_secret_scanning ? [1] : []
+    content {
+      secret_scanning {
+        status = "enabled"
+      }
+      secret_scanning_push_protection {
+        status = "enabled"
+      }
     }
   }
 }

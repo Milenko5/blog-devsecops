@@ -15,7 +15,7 @@ Chaque lundi, `.github/dependabot.yml` vérifie l'ensemble des composants (y com
 | **`docker` (`/.devcontainer`)** | Images **Hugo**, **Go** & **Debian Bookworm** du Dev Container (`@sha256`) | 1 PR groupée `devcontainer-images` |
 | **`devcontainers`** | Features Dev Container (`devcontainer.json` + `devcontainer-lock.json`) | 1 PR groupée `devcontainer-features` |
 | **`github-actions`** | **SHA-40** de toutes les GitHub Actions (`.github/workflows/*.yml`) | 1 PR groupée `github-actions` |
-| **`terraform`** | Provider **GitHub** d'OpenTofu (`.devcontainer/terraform/providers.tf`) | 1 PR groupée `opentofu-providers` |
+| **`terraform`** | Provider **GitHub** d'OpenTofu (`terraform/providers.tf`) | 1 PR groupée `opentofu-providers` |
 
 > **Composants manuels du Dev Container (hors PROD) :** Dans `.devcontainer/Dockerfile`, les versions `OPENTOFU_VERSION` (`1.13.2`, vérifiée par `SHA256SUMS`) et `DART_SASS_VERSION` (`1.85.1`) sont des arguments de build locaux à incrémenter ponctuellement lorsque tu souhaites monter de version majeure/mineure d'OpenTofu en DEV.
 
@@ -78,11 +78,11 @@ gh attestation verify oci://ghcr.io/<ton-pseudo>/<ton-depot>:latest --owner <ton
 
 ### Problème 3 : Échec du job `Sécurité : Audit IaC & CI/CD (Checkov)` ou `IaC : Validation OpenTofu (HCL) & TFLint`
 - **Causes courantes :**
-  - Formatage HCL non canonique dans `.devcontainer/terraform/` → lancer `tofu fmt -recursive .devcontainer/terraform` dans le Dev Container.
+  - Formatage HCL non canonique dans `terraform/` → lancer `tofu fmt -recursive terraform` dans le Dev Container.
   - Règle Checkov `CKV_*` en échec (tag Docker non épinglé, permissions excessives ou interpolation `${{ ... }}` directe dans un `run:` GitHub Actions).
 
 ### Problème 4 : Nouvelle GitHub Action bloquée au lancement du workflow
-- **Cause :** Le dépôt impose `allowed_actions = "selected"` et `sha_pinning_required = true` dans `.devcontainer/terraform/github.tf`.
+- **Cause :** Le dépôt impose `allowed_actions = "selected"` et `sha_pinning_required = true` dans `terraform/github.tf`.
 - **Solution :**
   1. Épingler la nouvelle Action par son **SHA-40 de commit** (`uses: editeur/action@<sha40> # vX.Y.Z`),
   2. Ajouter `"editeur/action@*"` dans `patterns_allowed` de `github.tf` et appliquer avec `tofu apply`.
