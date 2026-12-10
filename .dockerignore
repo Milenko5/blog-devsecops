@@ -3,6 +3,7 @@
 .github
 .gitignore
 .devcontainer
+terraform
 docs
 README.md
 Dockerfile

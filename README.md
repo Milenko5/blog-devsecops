@@ -3,7 +3,7 @@
 Ce dépôt contient le code source éditorial et la chaîne de construction OCI du blog (**Hugo `0.170.1`** + **Blowfish v3**), conçu selon une architecture **DevSecOps** de bout en bout :
 
 - **DEV (Local)** : VS Code **Dev Container** (`.devcontainer/`) avec aperçu en direct (`:1313`), **OpenTofu `1.13.2`** et signature GPG des commits.
-- **Gouvernance Git Zero-Trust (`.devcontainer/terraform/`)** : Dépôt géré via OpenTofu (state chiffré AES-GCM) — **aucun `bypass_actors`**, **PR et commits signés exigés**, **liste blanche stricte d'Actions + `sha_pinning_required = true`** et **4 portes CI liées à l'App ID officiel GitHub Actions (`15368`)**.
+- **Gouvernance Git Zero-Trust (`terraform/`)** : Dépôt géré via OpenTofu (state chiffré AES-GCM) — **aucun `bypass_actors`**, **PR et commits signés exigés**, **liste blanche stricte d'Actions + `sha_pinning_required = true`** et **4 portes CI liées à l'App ID officiel GitHub Actions (`15368`)**.
 - **Chaîne CI/CD Zero-TOCTOU & Supply Chain (`.github/workflows/container-prod.yml`)** :
   1. **Gitleaks** : détection bloquante de secrets sur l'intégralité de l'historique Git,
   2. **OpenTofu & TFLint** : vérification du formatage HCL, validation du schéma IaC et linting,

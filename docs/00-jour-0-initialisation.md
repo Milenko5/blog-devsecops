@@ -22,13 +22,13 @@ Le dépôt suit un principe de **surface minimale** : seuls les dossiers contena
 ```text
 Blog/
 ├── .devcontainer/                  # Environnement DEV local uniquement (VS Code Dev Containers)
-│   ├── terraform/                  # Gouvernance Zero-Trust du dépôt GitHub en IaC (OpenTofu)
-│   │   ├── github.tf               # Dépôt, topics SEO, permissions Actions, SHA-pinning & Rulesets
-│   │   ├── providers.tf            # Provider integrations/github v6 + chiffrement d'état AES-GCM
-│   │   └── variables.tf            # Phrase secrète sensible (>= 16 car.) pour le state chiffré
-│   ├── Dockerfile                  # Debian Bookworm + Hugo, Go (@sha256), OpenTofu 1.13.2, Dart Sass, GPG
-│   ├── devcontainer.json           # Port 1313, extensions VS Code (Hugo, TOML, FR, OpenTofu), Git GPG
+│   ├── Dockerfile                  # Debian Bookworm + Hugo, Go (@sha256), OpenTofu 1.13.11, Dart Sass, auto-load .env
+│   ├── devcontainer.json           # Port 1313, montage .ssh lecture seule, extensions VS Code, Git GPG
 │   └── devcontainer-lock.json      # Verrouillage SHA-256 officiel de la feature Dev Container (git:1)
+├── terraform/                      # Gouvernance Zero-Trust du dépôt GitHub en IaC (OpenTofu)
+│   ├── github.tf                   # Dépôt, topics SEO, permissions Actions, SHA-pinning & Rulesets
+│   ├── providers.tf                # Provider integrations/github v6 + chiffrement d'état AES-GCM
+│   └── variables.tf                # Phrase secrète sensible (>= 16 car.) pour le state chiffré
 ├── .github/
 │   ├── dependabot.yml              # PR hebdomadaires groupées (Blowfish, Hugo, Nginx, Go, Actions, Tofu)
 │   └── workflows/
@@ -67,9 +67,9 @@ Lors d'un `hugo new site`, Hugo génère plusieurs dossiers vides qui ont été 
 
 ---
 
-## 3. Gouvernance Zero-Trust du dépôt GitHub par OpenTofu (`.devcontainer/terraform/`)
+## 3. Gouvernance Zero-Trust du dépôt GitHub par OpenTofu (`terraform/`)
 
-Toute la politique Zero-Trust du dépôt (`blog-devsecops`) est codifiée dans `.devcontainer/terraform/` avec **chiffrement natif AES-GCM (PBKDF2) du state et des plans OpenTofu** :
+Toute la politique Zero-Trust du dépôt (`blog-devsecops`) est codifiée dans `terraform/` avec **chiffrement natif AES-GCM (PBKDF2) du state et des plans OpenTofu** :
 
 - **`github.tf`** :
   - **Secret Scanning & Push Protection** activés au niveau du dépôt, alertes et correctifs de sécurité automatiques Dependabot activés.
@@ -83,11 +83,9 @@ Toute la politique Zero-Trust du dépôt (`blog-devsecops`) est codifiée dans `
   - **Ruleset `immuabilite-tags-versions`** : tags `v*` signés, non supprimables et non modifiables.
 
 ### Appliquer la configuration OpenTofu depuis le Dev Container
+Les variables `GITHUB_TOKEN` et `TF_VAR_state_passphrase` définies dans ton fichier `.env` à la racine sont chargées automatiquement à l'ouverture du terminal :
 ```bash
-cd .devcontainer/terraform
-export GITHUB_TOKEN="ghp_..." # ou Fine-Grained PAT (Administration: Read/Write sur le dépôt)
-export TF_VAR_state_passphrase="<ta-phrase-secrete-d-au-moins-16-caracteres>"
-
+cd terraform
 tofu init
 tofu plan
 tofu apply
@@ -103,7 +101,7 @@ tofu apply
 | :--- | :--- | :---: | :---: | :--- |
 | **1. Scan de secrets** | **Gitleaks** (`v3`) | Oui (`fetch-depth: 0`) | Oui | Bloquant dès détection d'un secret dans le code ou l'historique Git |
 | **2. Validation HCL** | **OpenTofu `1.13.2` & TFLint** | Oui | Oui | Bloquant si formatage `tofu fmt`, schéma HCL ou règle TFLint invalide |
-| **3. Scan IaC & CI** | **Checkov** (`v12`) | Oui | Oui | Bloquant (`soft_fail: false`) sur `Dockerfile`, `.devcontainer/terraform/` et workflows |
+| **3. Scan IaC & CI** | **Checkov** (`v12`) | Oui | Oui | Bloquant (`soft_fail: false`) sur `Dockerfile`, `terraform/` et workflows |
 | **4. Build unique & Liens** | **Buildx** + `hugo mod verify` + **Lychee** | Oui | Oui | Archive OCI unique (Zéro-TOCTOU) + échec si lien interne/ancre/image HTML ou lien externe Markdown cassé |
 | **5. Inventaire SBOM** | **Syft** (`spdx-json`) | Oui (artefact CI) | Oui | Génère la liste exhaustive des paquets Alpine, Nginx et binaires sur l'archive exacte |
 | **6. Scan CVE** | **Grype** (`v7`) | Oui | Oui (+ Cron mardi 07h) | Bloquant dès sévérité **`High` / `Critical`** avec correctif (`only-fixed: true`) |

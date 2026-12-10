@@ -1,0 +1,82 @@
+version: 2
+updates:
+  # 1. Thème Blowfish v3 (via Hugo Modules / go.mod)
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(theme)"
+
+  # 2. Image PROD (/Dockerfile) : Hugo & Nginx (tags + digests @sha256)
+  #    Conservés séparés de Blowfish pour fusionner une montée Hugo avant une montée Blowfish si requis
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(docker-prod)"
+    groups:
+      prod-runtime:
+        patterns:
+          - "nginxinc/*"
+
+  # 3. Environnement DEV (/.devcontainer/Dockerfile) : groupé en 1 seule PR hebdomadaire
+  - package-ecosystem: "docker"
+    directory: "/.devcontainer"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(devcontainer)"
+    groups:
+      devcontainer-images:
+        patterns:
+          - "*"
+
+  # 4. Features Dev Container (.devcontainer/devcontainer.json) : groupé en 1 seule PR
+  - package-ecosystem: "devcontainers"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(devcontainer)"
+    groups:
+      devcontainer-features:
+        patterns:
+          - "*"
+
+  # 5. Workflows CI/CD GitHub Actions (mises à jour des SHA-40 groupées en 1 seule PR !)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # 6. Providers OpenTofu (terraform/) : groupé en 1 seule PR
+  - package-ecosystem: "terraform"
+    directory: "/terraform"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(tofu)"
+    groups:
+      opentofu-providers:
+        patterns:
+          - "*"

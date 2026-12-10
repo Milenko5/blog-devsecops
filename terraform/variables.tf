@@ -8,3 +8,9 @@ variable "state_passphrase" {
     error_message = "La phrase de chiffrement du state OpenTofu doit contenir au moins 16 caractères."
   }
 }
+
+variable "enable_github_secret_scanning" {
+  description = "Active Secret Scanning & Push Protection natifs GitHub (désactivé par défaut car non supporté sur les dépôts Git SHA-256 en Preview ou lors d'une bascule initiale Private -> Public)"
+  type        = bool
+  default     = false
+}
