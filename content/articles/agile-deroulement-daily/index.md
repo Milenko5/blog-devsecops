@@ -72,4 +72,4 @@ Le daily n'est pas l'endroit pour les discussions technique.  Si vous avez besoi
 Rendez vous service appliquer cette approche, vos matinées seront plus calmes, les bloquants sortiront plus vite et personne n'aura l'impression de perdre son temps.
 
 ---
-{{< cta url="/posts/" label="Voir tous les articles" style="primary" >}}
+{{< cta url="/articles/" label="Voir tous les articles" style="primary" >}}

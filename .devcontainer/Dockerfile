@@ -76,11 +76,81 @@ _load_workspace_dotenv() {
 }
 _load_workspace_dotenv
 unset -f _load_workspace_dotenv
+if [ -t 0 ]; then
+    GPG_TTY="$(tty)"
+    export GPG_TTY
+fi
 EOF
 RUN chmod 0644 /usr/local/share/load-workspace-env.sh \
     && echo '[ -r /usr/local/share/load-workspace-env.sh ] && . /usr/local/share/load-workspace-env.sh' >> /etc/bash.bashrc \
     && if [ -f /etc/zsh/zshrc ]; then echo '[ -r /usr/local/share/load-workspace-env.sh ] && . /usr/local/share/load-workspace-env.sh' >> /etc/zsh/zshrc; fi \
     && ln -sf /usr/local/share/load-workspace-env.sh /etc/profile.d/load-workspace-env.sh
+
+# Synchronisation automatique de la configuration Git et SSH de l'hôte (WSL / Windows) vers Linux
+RUN cat <<'EOF' > /usr/local/bin/sync-host-git.sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 1. Clés SSH hôtes -> ~/.ssh avec permissions Linux strictes (évite l'erreur 0777)
+if [ -d /tmp/host-git-cache/ssh ] && [ -n "$(ls -A /tmp/host-git-cache/ssh 2>/dev/null || true)" ]; then
+    mkdir -p "${HOME}/.ssh"
+    chmod 700 "${HOME}/.ssh"
+    cp -rf /tmp/host-git-cache/ssh/. "${HOME}/.ssh/" 2>/dev/null || true
+    find "${HOME}/.ssh" -type d -exec chmod 700 {} +
+    find "${HOME}/.ssh" -type f -exec chmod 600 {} +
+    find "${HOME}/.ssh" -type f \( -name "*.pub" -o -name "known_hosts*" -o -name "config" \) -exec chmod 644 {} +
+fi
+
+# 2. Import de .gitconfig hôte (uniquement si fichier régulier non vide) nettoyé des CRLF et .exe
+if [ -f /tmp/host-git-cache/gitconfig ] && [ -s /tmp/host-git-cache/gitconfig ]; then
+    tr -d '\r' < /tmp/host-git-cache/gitconfig > "${HOME}/.gitconfig"
+    chmod 600 "${HOME}/.gitconfig"
+
+    while IFS= read -r helper; do
+        case "${helper}" in
+            *manager*|*.exe*|*wincred*)
+                git config --global --unset-all credential.helper || true
+                break
+                ;;
+        esac
+    done < <(git config --global --get-all credential.helper 2>/dev/null || true)
+
+    ssh_cmd="$(git config --global --get core.sshCommand 2>/dev/null || true)"
+    case "${ssh_cmd}" in
+        *.exe*|*C:/*|*C:\\*|*c:/*|*c:\\*)
+            git config --global core.sshCommand "/usr/bin/ssh"
+            ;;
+    esac
+
+    gpg_fmt="$(git config --global --get gpg.format 2>/dev/null || true)"
+    if [ "${gpg_fmt}" = "ssh" ]; then
+        git config --global gpg.ssh.program "/usr/bin/ssh-keygen"
+        sign_key="$(git config --global --get user.signingkey 2>/dev/null || true)"
+        case "${sign_key}" in
+            *C:/*|*C:\\*|*c:/*|*c:\\*)
+                key_base="$(basename "${sign_key//\\//}")"
+                if [ -f "${HOME}/.ssh/${key_base}" ]; then
+                    git config --global user.signingkey "${HOME}/.ssh/${key_base}"
+                fi
+                ;;
+        esac
+    else
+        gpg_prog="$(git config --global --get gpg.program 2>/dev/null || true)"
+        case "${gpg_prog}" in
+            *.exe*|*C:/*|*C:\\*|*c:/*|*c:\\*)
+                git config --global gpg.program "/usr/bin/gpg"
+                ;;
+        esac
+    fi
+fi
+
+# 3. Sécurité du workspace & signature active
+if [ -n "${WORKSPACE_FOLDER:-}" ]; then
+    git config --global --replace-all safe.directory "${WORKSPACE_FOLDER}"
+fi
+git config --global commit.gpgsign true
+EOF
+RUN chmod 0755 /usr/local/bin/sync-host-git.sh
 
 ENV PATH="/usr/local/bin:/usr/local/go/bin:/home/vscode/go/bin:${PATH}"
 
