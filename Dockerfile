@@ -26,10 +26,14 @@ RUN if [ -n "${BASE_URL}" ]; then \
     fi
 
 # ==============================================================================
-# Stage 2 : Runtime PROD non-root épinglé par digest immuable SHA-256
-# Suivi automatiquement par Dependabot (y compris rebuilds sécurité Alpine in-place)
+# Stage 2 : Runtime PROD minimaliste (alpine-slim) & non-root épinglé @sha256
+# Retire les modules C dynamiques inutiles (xslt/gd/njs) et applique les patchs CVE Alpine
 # ==============================================================================
-FROM nginxinc/nginx-unprivileged:1.29.8-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6 AS runtime
+FROM nginxinc/nginx-unprivileged:1.29.8-alpine-slim@sha256:59678856b05324b7f6371f26eb1520be7fcd8bdc8ab380fc4913db8503e5a842 AS runtime
+
+# Application des derniers correctifs de sécurité Alpine disponibles avant retour en non-root (UID 101)
+USER root
+RUN apk upgrade --no-cache
 
 # Copie de la configuration Nginx durcie (CSP + headers A+ + cache granulaire)
 COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf

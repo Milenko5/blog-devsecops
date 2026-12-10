@@ -10,7 +10,7 @@ La phase **Jour 0** définit l'architecture du blog, le verrouillage cryptograph
 | :--- | :--- | :--- |
 | **DEV (Local)** | VS Code Dev Container (`.devcontainer/`) | Rédaction Markdown sur `:1313`, gestion IaC du dépôt via **OpenTofu `1.13.2`** (`tofu` / `terraform`, vérifié par SHA-256) et commits signés GPG |
 | **Contrôle d'entrée (PR)** | GitHub Ruleset + **Gitleaks**, **OpenTofu/TFLint**, **Checkov**, **Lychee**, **Syft**, **Grype** | Interdiction de push direct sur `main` (zéro `bypass_actors`), rejet des commits non signés, 4 checks obligatoires liés à l'App ID `15368` |
-| **Release OCI** | GitHub Actions → **GHCR** + **Cosign** + **SLSA L3** | Promotion binaire **Zéro-TOCTOU** de l'image `nginxinc/nginx-unprivileged:1.29.8-alpine` (`UID 101`, `:8080`, CSP A+), signature Keyless OIDC + SBOM SPDX + provenance SLSA |
+| **Release OCI** | GitHub Actions → **GHCR** + **Cosign** + **SLSA L3** | Promotion binaire **Zéro-TOCTOU** de l'image `nginxinc/nginx-unprivileged:1.29.8-alpine-slim` (`UID 101`, `:8080`, CSP A+), signature Keyless OIDC + SBOM SPDX + provenance SLSA |
 | **PROD (Cluster)** | Dépôt GitOps **FluxCD** externe → **Kubernetes** | Réconciliation automatique vers Kubernetes **uniquement** si la signature Cosign Keyless de l'image correspond à ce dépôt/workflow |
 
 ---

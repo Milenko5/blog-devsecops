@@ -10,7 +10,7 @@ Ce dépôt contient le code source éditorial et la chaîne de construction OCI 
   3. **Checkov** : audit statique du `Dockerfile` PROD, du code OpenTofu et des workflows GitHub Actions,
   4. **Build unique + Lychee** : compilation unique en archive binaire et vérification des liens/images internes & externes,
   5. **Syft & Grype** : génération du **SBOM SPDX** et blocage des CVE `High` / `Critical` corrigibles (`--only-fixed`, + ré-audit automatique chaque mardi),
-  6. **Promotion GHCR, Cosign Keyless & SLSA L3** : push de l'archive exacte vérifiée (`nginxinc/nginx-unprivileged:1.29.8-alpine` épinglée `@sha256`, CSP A+), signature **Cosign Keyless** du digest + attestation SBOM + provenance **SLSA Build Level 3**.
+  6. **Promotion GHCR, Cosign Keyless & SLSA L3** : push de l'archive exacte vérifiée (`nginxinc/nginx-unprivileged:1.29.8-alpine-slim` épinglée `@sha256` + `apk upgrade`, CSP A+), signature **Cosign Keyless** du digest + attestation SBOM + provenance **SLSA Build Level 3**.
 - **PROD (Kubernetes via FluxCD)** : déployé par ton dépôt GitOps **FluxCD** dédié, uniquement après validation de la signature **Cosign**.
 - **Maintenance automatisée** : Pull Requests hebdomadaires **Dependabot** sur Hugo, Blowfish v3, Nginx, Go, Dev Container et GitHub Actions.
 
