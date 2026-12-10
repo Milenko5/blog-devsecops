@@ -8,6 +8,7 @@ docs
 README.md
 Dockerfile
 .dockerignore
+.checkov.yaml
 .env
 .env.*
 **/.terraform
