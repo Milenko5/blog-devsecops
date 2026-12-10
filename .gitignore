@@ -1,0 +1,28 @@
+# Artefacts générés par Hugo
+/public/
+/resources/_gen/
+.hugo_build.lock
+
+# Variables d'environnement et secrets locaux (Zero-Trust)
+.env
+.env.*
+!.env.example
+
+# OpenTofu / Terraform (ne jamais versionner l'état ni les secrets locaux)
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Fichiers système / éditeur
+.DS_Store
+Thumbs.db

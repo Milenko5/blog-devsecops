@@ -1,0 +1,10 @@
+variable "state_passphrase" {
+  description = "Phrase secrète AES-GCM (PBKDF2) pour chiffrer le fichier d'état et les plans OpenTofu (via TF_VAR_state_passphrase)"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(var.state_passphrase) >= 16
+    error_message = "La phrase de chiffrement du state OpenTofu doit contenir au moins 16 caractères."
+  }
+}

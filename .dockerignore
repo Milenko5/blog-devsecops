@@ -1,0 +1,27 @@
+# Ignorer l'environnement DEV, Git, OpenTofu, Nginx et la documentation interne lors du build Hugo
+.git
+.github
+.gitignore
+.devcontainer
+docs
+README.md
+Dockerfile
+.dockerignore
+.env
+.env.*
+**/.terraform
+*.tf
+*.tofu
+*.tfvars*
+*.tfstate*
+.terraform.lock.hcl
+
+# Ignorer les artefacts locaux générés en DEV
+public
+resources
+.hugo_build.lock
+themes
+
+# Fichiers système / éditeur
+.DS_Store
+Thumbs.db

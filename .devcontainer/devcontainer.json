@@ -1,0 +1,50 @@
+{
+  "name": "Hugo Blog - Blowfish",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {}
+  },
+  "containerEnv": {
+    "GPG_TTY": "/dev/pts/0"
+  },
+  "forwardPorts": [1313],
+  "portsAttributes": {
+    "1313": {
+      "label": "Hugo Live Server",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "mounts": [
+    "source=${localEnv:HOME}/.ssh,target=/root/.ssh,type=bind,consistency=cached"
+  ],
+  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && git config --global commit.gpgsign true",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "git.enableCommitSigning": true,
+        "editor.wordWrap": "on",
+        "files.trimTrailingWhitespace": true,
+        "[markdown]": {
+          "files.trimTrailingWhitespace": false,
+          "editor.quickSuggestions": {
+            "comments": "off",
+            "strings": "off",
+            "other": "off"
+          }
+        }
+      },
+      "extensions": [
+        "budparr.language-hugo-vscode",
+        "tamasfe.even-better-toml",
+        "redhat.vscode-yaml",
+        "yzhang.markdown-all-in-one",
+        "streetsidesoftware.code-spell-checker",
+        "streetsidesoftware.code-spell-checker-french",
+        "opentofu.vscode-opentofu"
+      ]
+    }
+  }
+}

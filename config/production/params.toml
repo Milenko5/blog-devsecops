@@ -1,0 +1,6 @@
+# Surcharges automatiques pour la version PROD
+[homepage]
+  layoutSwitcher = false
+
+[article]
+  showDraftLabel = false

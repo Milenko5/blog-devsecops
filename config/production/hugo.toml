@@ -1,0 +1,3 @@
+# Configuration appliquée automatiquement en PROD (`hugo --environment production`)
+buildDrafts = false
+buildFuture = false
