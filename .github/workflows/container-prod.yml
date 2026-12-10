@@ -151,7 +151,7 @@ jobs:
       - name: Vérifier tous les liens internes, ancres et images compilés (Lychee Offline)
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --offline --include-fragments --root-dir "${{ github.workspace }}/public-built" "./public-built/**/*.html"
+          args: --offline --include-fragments --index-files index.html --root-dir "${{ github.workspace }}/public-built" "./public-built/**/*.html"
           fail: true
 
       - name: Vérifier les liens externes des articles Markdown (Lychee Online)

@@ -2,21 +2,20 @@
 
 # ==============================================================================
 # Stage 1 : Builder officiel Hugo épinglé par digest immuable SHA-256
-# Suivi automatiquement par Dependabot (tag + digest @sha256)
+# Tourne nativement en non-root (hugo:hugo) dans /project
 # ==============================================================================
 FROM ghcr.io/gohugoio/hugo:v0.170.1@sha256:4cc9f383086c0fba180efcf7132cf2f025969c462fedf5fcd2bf921915416797 AS builder
 
-WORKDIR /src
+WORKDIR /project
 
 # Mise en cache et vérification cryptographique du module Blowfish v3 (go.sum)
-COPY go.mod go.sum ./
-COPY config/ ./config/
+COPY --chown=hugo:hugo go.mod go.sum ./
+COPY --chown=hugo:hugo config/ ./config/
 RUN hugo mod graph && hugo mod verify
 
 # Copie des sources Hugo présentes (filtrées par .dockerignore : content/, archetypes/,
 # ainsi que assets/, static/, layouts/, data/ ou i18n/ dès qu'ils contiennent des fichiers)
-COPY . .
-RUN rm -rf ./deploy
+COPY --chown=hugo:hugo . .
 
 # URL publique optionnelle au build (ex: --build-arg BASE_URL=https://blog.exemple.com/)
 ARG BASE_URL=""
@@ -37,7 +36,7 @@ COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.con
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
 
 # Copie uniquement des fichiers statiques compilés depuis le stage builder
-COPY --from=builder --chown=101:101 /src/public /usr/share/nginx/html
+COPY --from=builder --chown=101:101 /project/public /usr/share/nginx/html
 
 USER 101
 
