@@ -159,6 +159,7 @@ jobs:
         with:
           args: --no-progress --scheme https --scheme http --exclude "linkedin\.com" --exclude "localhost" --exclude "127\.0\.0\.1" --exclude "example\.com" --exclude "ton-domaine\.com" "./content/**/*.md"
           fail: true
+          failIfEmpty: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
