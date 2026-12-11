@@ -51,8 +51,13 @@ gh attestation verify oci://ghcr.io/milenko5/blog-devsecops:latest --owner Milen
 
 ---
 
-## 3. Personnalisation visuelle & Identité SysDev
+## 3. Personnalisation visuelle & Assistant `./startdev.sh`
 
+- **Commandes rapides `./startdev.sh`** :
+  - `./startdev.sh` : lance le serveur live en RAM (`--renderToMemory`, `--poll 700ms`, `--baseURL http://localhost:1313/`) après avoir nettoyé tout `.hugo_build.lock` orphelin.
+  - `./startdev.sh --no-cache` : force `--disableFastRender --ignoreCache` lors d'ajustements CSS ou de configuration TOML.
+  - `./startdev.sh new <slug>` : crée la branche Git `article/<slug>` (si sur `main`) et le Page Bundle `content/articles/<slug>/index.md`.
+  - `./startdev.sh check` : pré-valide en local le build Hugo `production` en RAM et `tofu fmt -check`.
 - **Palette de couleurs (`colorScheme = "sysdev"`)** : définie dans `assets/css/schemes/sysdev.css` au format RGB séparé par des virgules (`R, G, B`) exigé par Blowfish v3 (`--color-primary-*` rouge rubis facetté, `--color-neutral-*` acier forgé, `--color-secondary-*` cyan électrique `</>`).
 - **Logo d'en-tête (`assets/img/logo.png`)** : image PNG `512 × 512` px transparente référencée par `logo = "img/logo.png"` dans `config/_default/languages.fr.toml` (toujours utiliser PNG/WebP, jamais SVG car Hugo Pipes utilise `.Resize`).
 - **Favicons (`static/`)** : `favicon.ico` (multi-taille 16/32/48), `favicon-32x32.png`, `favicon-16x16.png`, `apple-touch-icon.png` (`180×180` sur fond `#101418`), `android-chrome-*.png` et `site.webmanifest`. *(Faire `Ctrl+Shift+R` dans Chrome après une modification de favicon pour purger le cache du navigateur).*
@@ -63,7 +68,10 @@ gh attestation verify oci://ghcr.io/milenko5/blog-devsecops:latest --owner Milen
 
 ### Problème 1 : Les modifications faites dans Obsidian ne rafraîchissent pas Chrome en direct
 - **Cause :** Le projet étant stocké sur `/mnt/c/...`, les événements `inotify` de Windows ne traversent pas toujours WSL2 vers le conteneur Docker.
-- **Solution :** Toujours lancer le serveur local avec `--poll 700ms` : `hugo server --bind 0.0.0.0 --navigateToChanged --poll 700ms`.
+- **Solution :** Toujours démarrer l'aperçu via `./startdev.sh` (qui inclut automatiquement `--poll 700ms` et `--renderToMemory`).
+
+### Problème 1 bis : Erreur de syntaxe Nginx lors d'une modification de `deploy/nginx/*.conf`
+- **Garde-fou intégré :** Le `Dockerfile` PROD exécute `RUN nginx -t && rm -rf /tmp/*` sous `USER 101` dès le build CI (attention à toujours entourer de guillemets doubles `"..."` toute regex contenant des accolades `{m,n}` dans `default.conf`). Toute erreur de syntaxe Nginx échoue donc immédiatement sur la PR avant d'atteindre GHCR ou Kubernetes.
 
 ### Problème 2 : Clé GPG absente ou `git commit -S` échoue dans le Dev Container
 - **Vérifications :**

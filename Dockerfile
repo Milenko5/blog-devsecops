@@ -44,6 +44,9 @@ COPY --from=builder --chown=101:101 /project/public /usr/share/nginx/html
 
 USER 101
 
+# Validation syntaxique Nginx et permissions non-root dès le build CI (Zéro crash au déploiement K8s)
+RUN nginx -t && rm -rf /tmp/*
+
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

@@ -1,8 +1,8 @@
 # Blog SysDev — Hugo & Blowfish v3 (DevSecOps : WSL Dev Container, Cosign & FluxCD)
 
-Ce dépôt (format Git **SHA-256**) contient le code source éditorial et la chaîne de construction OCI du blog **SysDev** (**Hugo `0.170.1`** + **Blowfish v3**, palette sur-mesure `sysdev`), conçu selon une architecture **DevSecOps Zero-Trust** de bout en bout :
+Ce dépôt (format Git **SHA-256**) contient le code source éditorial et la chaîne de construction OCI du blog **SysDev** (**Hugo `0.172.0`** + **Blowfish v3**, palette sur-mesure `sysdev`), conçu selon une architecture **DevSecOps Zero-Trust** de bout en bout :
 
-- **DEV (Local via WSL + Obsidian)** : VS Code **Dev Container** (`.devcontainer/`) lancé depuis **WSL** sur le coffre Obsidian (`/mnt/c/...`), avec import automatique de `~/.gitconfig` / `~/.ssh` / `gpg-agent` WSL, chargement auto de `.env`, **OpenTofu `1.13.11`** et aperçu en direct (`:1313` avec `--poll 700ms`).
+- **DEV (Local via WSL + Obsidian)** : VS Code **Dev Container** (`.devcontainer/`) lancé depuis **WSL** sur le coffre Obsidian (`/mnt/c/...`), piloté par **`./startdev.sh`** (serveur en RAM `:1313` + `--poll 700ms`, création de branches/articles, pré-validation PR), avec import auto de `~/.gitconfig` / `~/.ssh` / `gpg-agent` WSL, `.env` et **OpenTofu `1.13.11`**.
 - **Gouvernance Git Zero-Trust (`terraform/`)** : Dépôt géré via OpenTofu (state chiffré AES-GCM, `.terraform.lock.hcl` versionné) — **aucun `bypass_actors`**, **PR et commits signés exigés**, **liste blanche stricte d'Actions + `sha_pinning_required = true`** et **4 portes CI liées à l'App ID officiel GitHub Actions (`15368`)**.
 - **Chaîne CI/CD Zero-TOCTOU & Supply Chain (`.github/workflows/container-prod.yml`)** :
   1. **Gitleaks** : détection bloquante de secrets sur l'intégralité de l'historique Git,
@@ -10,7 +10,7 @@ Ce dépôt (format Git **SHA-256**) contient le code source éditorial et la cha
   3. **Checkov** (`.checkov.yaml`) : audit statique du `Dockerfile` PROD, du code OpenTofu et des workflows GitHub Actions,
   4. **Build unique + Lychee** : compilation unique en archive binaire non-root et double vérification des liens/images internes & externes,
   5. **Syft & Grype** : génération du **SBOM SPDX** et blocage des CVE `High` / `Critical` corrigibles (`--only-fixed`, + ré-audit automatique chaque mardi),
-  6. **Promotion GHCR, Cosign Keyless & SLSA L3** : push de l'archive exacte vérifiée (`nginxinc/nginx-unprivileged:1.29.8-alpine-slim` épinglée `@sha256` + `apk upgrade`, CSP A+), signature **Cosign Keyless** du digest + attestation SBOM + provenance **SLSA Build Level 3**.
+  6. **Promotion GHCR, Cosign Keyless & SLSA L3** : push de l'archive exacte vérifiée (`nginxinc/nginx-unprivileged:1.31.7-alpine-slim` épinglée `@sha256` + `apk upgrade` + validation `nginx -t` au build, CSP A+), signature **Cosign Keyless** du digest + attestation SBOM + provenance **SLSA Build Level 3**.
 - **PROD (Kubernetes via FluxCD)** : déployé par ton dépôt GitOps **FluxCD** dédié, uniquement après validation de la signature **Cosign**.
 - **Maintenance automatisée** : Pull Requests hebdomadaires groupées **Dependabot** sur Hugo, Blowfish v3, Nginx, Go, Dev Container, providers OpenTofu et GitHub Actions.
 
@@ -34,13 +34,13 @@ La documentation est rangée dans [`docs/`](./docs/) (exclue du site Hugo et de 
 cd "/mnt/c/Users/icpvs/OneDrive/Documents/Obsidian Vault/test/1_Projets/Blog"
 code .
 
-# 2. Dans le Dev Container : prévisualiser le site en direct (rafraîchit aussi les éditions Obsidian)
-hugo server --bind 0.0.0.0 --navigateToChanged --poll 700ms
+# 2. Dans le Dev Container : lancer le serveur live (RAM + polling Obsidian)
+./startdev.sh
+./startdev.sh --no-cache       # Forcer un rechargement complet après modification CSS/config
 
-# 3. Créer une branche et un nouvel article (format Page Bundle)
-git switch -c article/mon-nouvel-article
-hugo new content articles/mon-nouvel-article/index.md
+# 3. Créer d'un seul coup la branche Git 'article/<slug>' + le Page Bundle de l'article
+./startdev.sh new mon-nouvel-article
 
-# 4. Tester localement le build de production en RAM (sans créer public/ sur le disque)
-hugo --environment production --gc --minify --renderToMemory
+# 4. Pré-valider localement le build PROD (en RAM) + le formatage OpenTofu avant PR
+./startdev.sh check
 ```
