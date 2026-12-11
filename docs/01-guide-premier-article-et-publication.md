@@ -15,29 +15,25 @@ code .
 # Puis dans VS Code : "Reopen in Container"
 ```
 
-### 2. Créer une branche de travail et démarrer l'aperçu Chrome
-Dans le terminal intégré du Dev Container :
+### 2. Créer la branche, le Page Bundle et démarrer l'aperçu Chrome
+Dans le terminal intégré du Dev Container, remets `main` à jour puis utilise l'assistant **`./startdev.sh`** :
 
 ```bash
 git switch main && git pull
-git switch -c article/mon-nouvel-article
 
-# Lancer Hugo avec --poll 700ms (détecte en direct tes sauvegardes VS Code ET Obsidian !)
-hugo server --bind 0.0.0.0 --navigateToChanged --poll 700ms
+# Crée automatiquement la branche 'article/mon-nouvel-article' + 'content/articles/mon-nouvel-article/index.md'
+./startdev.sh new mon-nouvel-article
+
+# Démarre Hugo en RAM avec --poll 700ms et --baseURL http://localhost:1313/
+./startdev.sh
 ```
 
 Ouvre ensuite **Chrome** sur Windows à l'adresse **http://localhost:1313**.
-*(Grâce à `config/development/hugo.toml`, les brouillons `draft: true` sont automatiquement visibles en local).*
+*(Grâce à `config/development/hugo.toml`, les brouillons `draft: true` sont automatiquement visibles en local. Si tu modifies `sysdev.css` ou `params.toml`, relance avec `./startdev.sh --no-cache`).*
 
-### 3. Créer et illustrer l'article (Page Bundle)
+### 3. Rédiger et illustrer l'article (Page Bundle)
 
-Dans un second onglet de terminal du Dev Container :
-
-```bash
-hugo new content articles/mon-nouvel-article/index.md
-```
-
-Structure du dossier créé :
+Structure du dossier créé par `./startdev.sh new mon-nouvel-article` :
 
 ```text
 content/articles/mon-nouvel-article/
@@ -53,9 +49,9 @@ content/articles/mon-nouvel-article/
 
 Lorsque ton article est terminé et relu sur `http://localhost:1313` :
 1. Passe **`draft: false`** dans le front matter de `index.md`.
-2. *(Optionnel)* Vérifie le build `production` en mémoire vive (sans générer de dossier `public/` sur le disque) :
+2. Lance la pré-validation locale (compile Hugo `production` en RAM + vérifie le formatage OpenTofu) :
    ```bash
-   hugo --environment production --gc --minify --renderToMemory
+   ./startdev.sh check
    ```
 
 ---

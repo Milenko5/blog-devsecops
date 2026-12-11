@@ -10,7 +10,7 @@ La phase **Jour 0** définit l'architecture du blog **SysDev**, l'intégration f
 | :--- | :--- | :--- |
 | **DEV (Local)** | **WSL** → VS Code Dev Container (`.devcontainer/`) | Rédaction Markdown sur `:1313` (`--poll 700ms` compatible Obsidian `/mnt/c`), import auto de `~/.gitconfig`, `~/.ssh`, `gpg-agent` et `.env`, gestion IaC via **OpenTofu `1.13.11`** |
 | **Contrôle d'entrée (PR)** | GitHub Ruleset + **Gitleaks**, **OpenTofu/TFLint**, **Checkov**, **Lychee**, **Syft**, **Grype** | Dépôt Git **SHA-256**, interdiction de push direct sur `main` (zéro `bypass_actors`), commits signés obligatoires, 4 checks requis liés à l'App ID `15368` |
-| **Release OCI** | GitHub Actions → **GHCR** + **Cosign** + **SLSA L3** | Promotion binaire **Zéro-TOCTOU** de l'image `nginxinc/nginx-unprivileged:1.29.8-alpine-slim` (`UID 101`, `:8080`, `apk upgrade`, CSP A+), signature Keyless OIDC + SBOM SPDX + provenance SLSA |
+| **Release OCI** | GitHub Actions → **GHCR** + **Cosign** + **SLSA L3** | Promotion binaire **Zéro-TOCTOU** de l'image `nginxinc/nginx-unprivileged:1.31.7-alpine-slim` (`UID 101`, `:8080`, `apk upgrade`, validation `nginx -t`, CSP A+), signature Keyless OIDC + SBOM SPDX + provenance SLSA |
 | **PROD (Cluster)** | Dépôt GitOps **FluxCD** externe → **Kubernetes** | Réconciliation automatique vers Kubernetes **uniquement** si la signature Cosign Keyless de l'image correspond à ce dépôt/workflow |
 
 ---
@@ -21,8 +21,9 @@ La phase **Jour 0** définit l'architecture du blog **SysDev**, l'intégration f
 Blog/
 ├── .devcontainer/                  # Environnement DEV local lancé depuis WSL
 │   ├── Dockerfile                  # Debian Bookworm + Hugo, Go (@sha256), OpenTofu 1.13.11, Dart Sass, auto-.env & sync Git
-│   ├── devcontainer.json           # Port 1313, réveil gpg-agent WSL, montages RO ~/.gitconfig & ~/.ssh, extensions
-│   └── devcontainer-lock.json      # Verrouillage SHA-256 officiel de la feature Dev Container (git:1)
+│   ├── devcontainer.json           # Port 1313, prepare-host-git.sh, montage RO cache Git/SSH, extensions
+│   ├── devcontainer-lock.json      # Verrouillage SHA-256 officiel de la feature Dev Container (git:1)
+│   └── prepare-host-git.sh         # Détection automatique ~/.gitconfig (WSL / XDG / Windows) & réveil gpg-agent
 ├── terraform/                      # Gouvernance Zero-Trust du dépôt GitHub en IaC (OpenTofu)
 │   ├── github.tf                   # Dépôt, topics SEO, permissions Actions, SHA-pinning & Rulesets
 │   ├── providers.tf                # Provider integrations/github v6 + chiffrement d'état AES-GCM
@@ -48,8 +49,9 @@ Blog/
 │       └── security-headers.conf   # CSP calibrée Blowfish v3, COOP, nosniff, SAMEORIGIN, Permissions-Policy
 ├── docs/                           # Documentation Jour 0 / Jour 1 / Jour 2 & notes (exclue de l'image PROD)
 ├── static/                         # Favicons multi-formats du blason SysDev + site.webmanifest PWA
+├── startdev.sh                     # Assistant CLI local (serveur Hugo RAM + polling, création article, check PR)
 ├── .checkov.yaml                   # Configuration déclarative Checkov (dockerfile, github_actions, terraform)
-├── Dockerfile                      # Build multi-stage PROD non-root épinglé @sha256 (hugo -> nginx alpine-slim)
+├── Dockerfile                      # Build multi-stage PROD non-root épinglé @sha256 + test `nginx -t` au build
 ├── .dockerignore                   # Exclut `.git`, `.devcontainer`, `terraform`, `docs/`, `.env*`, `public/`
 ├── .gitignore                      # Exclut `public/`, `resources/_gen/`, `.hugo_build.lock`, `.env*`, `.tfstate*`
 ├── go.mod / go.sum                 # Verrouillage cryptographique du module Blowfish v3 (`v3.11.0`)
