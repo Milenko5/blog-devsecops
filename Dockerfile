@@ -4,7 +4,7 @@
 # Stage 1 : Builder officiel Hugo épinglé par digest immuable SHA-256
 # Tourne nativement en non-root (hugo:hugo) dans /project
 # ==============================================================================
-FROM ghcr.io/gohugoio/hugo:v0.172.0@sha256:768adeb250cd6eabadd54012cc7aaf9ab2d98fe9f9fd08c6976cd6a77a068e49 AS builder
+FROM ghcr.io/gohugoio/hugo:v0.172.2@sha256:aa7978ae2fee64f9280de889c9a74ad79681e048c0ffdd0f55980375b4588275 AS builder
 
 WORKDIR /project
 
